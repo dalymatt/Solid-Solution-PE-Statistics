@@ -16,6 +16,34 @@ Please cite: Jagatramka et al. (2022), Comp. Mater. Sci. 214 111763, doi: 10.101
 # Using these, the RDF and CN values are determined up to the cutoff distance.
 import numpy as np
 def rdf_coord_fcc(a0,rc):
+    """Perfect-FCC coordination shells up to the cutoff radius.
+
+    Parameters
+    ----------
+    a0 : float
+        FCC lattice parameter (angstrom).
+    rc : float
+        Radial cutoff (angstrom). Shells with r <= rc are kept.
+
+    Returns
+    -------
+    rdf : ndarray, shape (n_shells, 2)
+        Column 0 is r/r_1 (distance relative to the first shell).
+        Column 1 is (Z_1/Z_k)(r_k/r_1)^2, a normalized shell-density
+        descriptor kept from the 2022 code. It is not used by the
+        energy calculations.
+    cn_array : ndarray, shape (n_shells, 2)
+        Column 0 is the shell distance r_k = (r_k/a0)*a0 (angstrom),
+        rounded to 5 decimals. Column 1 is the structure factor Z_k
+        (number of neighbours in shell k). This is the ``cn`` input
+        to ``Potential.potential_stats``.
+
+    Notes
+    -----
+    The tabulated ratios r_k/a0 and Z_k cover 59 FCC shells
+    (r/a0 up to ~5.66), which is far beyond any EAM cutoff in use.
+    """
+    
     atomic_dist_ratios = [0.7071070615,1,1.224743736,1.414214123,\
                         1.581138952,1.732050114,1.870828588,2,\
                         2.121321185,2.236067768,2.345207859,\
@@ -62,6 +90,14 @@ def rdf_coord_fcc(a0,rc):
     return rdf,cn_array
 
 def rdf_coord_hcp(a0,rc):
+    """Ideal-HCP coordination shells up to the cutoff radius.
+
+   Same outputs as ``rdf_coord_fcc``. The ratios assume ideal
+   c/a = sqrt(8/3) and are expressed relative to ``a0`` such that the first
+   neighbour lies at a0/sqrt(2), i.e. ``a0`` is the lattice parameter of
+   the FCC cell with the same nearest-neighbour distance. Retained from the
+   2022 code; not used by the defect-energy workflow.
+   """
     atomic_dist_ratios = [0.7071057487579844,1.0,1.1546997870830376,\
                         1.2247437899219304,1.3540070972320795,\
                         1.4142143364088005,1.58113839602555,1.6832505322924058,\
@@ -109,6 +145,12 @@ def rdf_coord_hcp(a0,rc):
     return rdf,cn_array
 
 def rdf_coord_bcc(a0,rc):
+    """Perfect-BCC coordination shells up to the cutoff radius.
+
+    Same outputs as ``rdf_coord_fcc``; ``a0`` is the BCC lattice parameter
+    (first shell at sqrt(3)/2*a0, Z_1 = 8). Retained from the 2022 code;
+    not used by the defect-energy workflow.
+    """
     atomic_dist_ratios = [0.8660241305890702,1.0,1.4142143364088005,\
                         1.6583136976579134,1.7320511000709722,2.0,\
                         2.1794492547906317,2.2360681334279633,2.449490418736693,\
@@ -142,19 +184,58 @@ def rdf_coord_bcc(a0,rc):
     return rdf,cn_array
 
 
-def rdf_coord_fault(a0,rc,cn_FCC,name):
+def rdf_coord_fault(a0: object, rc: object, cn_FCC: object, name: object) -> object:
+    """Structure factors of the faulted {111} layers of a planar fault.
+
+    Parameters
+    ----------
+    a0 : float
+        FCC lattice parameter (angstrom).
+    rc : float
+        Radial cutoff (angstrom).
+    cn_FCC : ndarray
+        Perfect-FCC ``cn_array`` from ``rdf_coord_fcc(a0, rc)``, used to
+        identify layers that are still FCC-coordinated.
+    name : str
+        'USF', 'ISF', 'UTF1', 'ESF', 'UTF2' or 'TF'. ``cn_<name>.pkl`` is
+        read from the working directory first, then ``data/coordination``.
+
+    Returns
+    -------
+    rdf_f : list
+        Always empty; kept so the signature matches the 2022 code.
+    cn_f : list of ndarray
+        One ``(r, Z)`` array per faulted layer (layers whose coordination
+        differs from ``cn_FCC``). Its length is the number of faulted
+        layers (CMS-2022 Table 1). The two outermost layers at each end of
+        the cell are skipped because they carry free-surface effects.
+    """
     # Loading the pkl files with stored coordintation details
     import pickle
-    name='cn_'+ name +'.pkl'
-    with open(name, 'rb') as f:
-        jj=pickle.load(f)
+    from pathlib import Path
+
+    filename = 'cn_' + str(name) + '.pkl'
+    candidates = [
+        Path(filename),
+        Path(__file__).resolve().parent.parent / 'data' / 'coordination' / filename,
+    ]
+    coord_file = next((path for path in candidates if path.exists()), None)
+    if coord_file is None:
+        raise FileNotFoundError(
+            f"Could not locate {filename}. Checked: "
+            + ", ".join(str(path) for path in candidates)
+        )
+
+    with coord_file.open('rb') as f:
+        jj = pickle.load(f)
         
     cn_f=[]
     rdf_f=[]    
     
+    
     # Looping for all the layers, everything else is similar to the FCC and other lattices
-    for i in range (np.shape(jj)[0]):  
-        if i!=0 and i!=(np.shape(jj)[0])-1 and i!=1 and i!=(np.shape(jj)[0])-2: 
+    for i in range (len(jj)):  
+        if i!=0 and i!=(len(jj))-1 and i!=1 and i!=(len(jj))-2: 
             # Here, not choosing the top 2 and bottom 2 ones because it has surface effects included that has to be ignored. 
             # This might need to be changed and more top and bottom layers need to be added if the cutoff is higher than 6.5
             atomic_dist_ratios = jj[i][:,0] 
@@ -173,10 +254,20 @@ def rdf_coord_fault(a0,rc,cn_FCC,name):
             rdf[:, 1] = (cn_array[0, 1] / cn_array[:, 1]) * (rdf[:, 0] * rdf[:, 0])
             rdf[:, 1] = np.round(rdf[:, 1], 4)
             
-            if np.shape(cn_FCC)[0] == np.shape(cn_array)[0]:
-                if abs(np.sum(cn_array - cn_FCC)) > 1e-5:
-                    cn_f.append(cn_array)
-            else:
+            # Classify an interior layer as FCC-like using a numerical
+            # tolerance, not rounded-distance equality.  The old sum/rounding
+            # test could change a layer from FCC to faulted after a 0.001 A
+            # change in lattice parameter and severely distort GPFE spreads.
+            is_fcc = (
+                np.shape(cn_FCC) == np.shape(cn_array)
+                and np.allclose(
+                    cn_array,
+                    cn_FCC,
+                    rtol=1e-4,
+                    atol=1e-3,
+                )
+            )
+            if not is_fcc:
                 cn_f.append(cn_array)
                 
     return rdf_f,cn_f
