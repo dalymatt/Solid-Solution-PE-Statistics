@@ -137,9 +137,18 @@ def _check_cutoff_radius(
     if cutoff_radius < potential_cutoff - 1.0e-6:
         warnings.warn(
             f"CUTOFF_RADIUS = {cutoff_radius} A is shorter than the cutoff "
-            f"of the potential file ({potential_cutoff} A). All results are "
-            "truncated, and VFE/VME are biased because the defect "
-            "environments are not. Use the potential cutoff.",
+            f"of the potential file ({potential_cutoff} A). Use the potential cutoff. This causes an error.",
+            stacklevel=3,
+        )
+    elif cutoff_radius > potential_cutoff + 1.0e-6:
+        warnings.warn(
+            f"CUTOFF_RADIUS = {cutoff_radius} A exceeds the cutoff of the "
+            f"potential file ({potential_cutoff} A). Shells beyond the "
+            "potential cutoff carry no energy, but they change the number "
+            "of faulted layers and the GPFE spreads. In SRO mode, ALPHA_FILE "
+            "must hold one entry per FCC shell inside CUTOFF_RADIUS; the "
+            "shipped files hold 5 shells, so the run stops with a shape "
+            "error once a 6th shell is admitted. Use the potential cutoff.",
             stacklevel=3,
         )
 
