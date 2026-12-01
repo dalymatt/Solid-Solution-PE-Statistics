@@ -62,7 +62,7 @@ ALPHA_FILE        = ROOT / "data" / "sro" / "304SS" / "alpha_Fe73Ni8Cr19_alpha_p
 |---|---|
 | `POTENTIAL_FILE` | An EAM/alloy potential in LAMMPS `setfl` format, stored in `potentials/`. Three are shipped: `FeNiCr.eam.alloy` (Bonny et al.), `FeNiCrCoCu-with-ZBL.eam.alloy` (Deluigi et al.), `NiCo-lammps-2014.alloy` (Béland et al.). Others can be obtained from the [NIST Interatomic Potentials Repository](https://www.ctcms.nist.gov/potentials/). |
 | `LATTICE_PARAMETER` | FCC lattice parameter of the alloy at the composition and SRO state of interest, in Å. The values used in the papers are listed in comments in the example script. |
-| `CUTOFF_RADIUS` | Cutoff of the potential, in Å (5.6 for FeNiCr, 5.80375 for FeNiCrCoCu, 6.5 for NiCo). It sets how many FCC neighbour shells are included (5 for FeNiCr and FeNiCrCoCu, 6 for NiCo). |
+| `CUTOFF_RADIUS` | Cutoff of the potential, in Å (5.6 for FeNiCr, 5.80375 for FeNiCrCoCu, 6.5 for NiCo). It sets how many FCC neighbour shells are included (5 for FeNiCr and FeNiCrCoCu, 6 for NiCo). A value shorter than the cutoff in the potential file triggers a warning. |
 | `COMPOSITION` | Mole fractions summing to 1, in the element order of the potential file. A five-element potential can describe a ternary by setting the unused fractions to 0. |
 | `MODE` | `"Random"` computes cohesive, VFE/VME, and GPFE statistics. `"SRO"` computes cohesive and VFE/VME statistics with Warren-Cowley parameters; GPFE is skipped. |
 | `ALPHA_FILE` | Warren-Cowley parameter array, used only when `MODE = "SRO"`. Format and shipped files are described under [Warren-Cowley parameter files](#warren-cowley-parameter-files). |
