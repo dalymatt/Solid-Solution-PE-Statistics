@@ -2,12 +2,14 @@
 
 Analytical calculation of the statistical distributions of energies in concentrated solid solutions (CSSs) described by embedded-atom-method (EAM) potentials. Given an EAM potential, a composition, a lattice parameter, and (optionally) Warren-Cowley short-range-order parameters, the code returns the mean and standard deviation of:
 
-* the per-atom cohesive energy of the perfect FCC crystal, for random and short-range ordered (SRO) alloys;
-* the vacancy formation energy (VFE), for random and SRO alloys;
-* the transition-state (TS) excess energy and the vacancy migration energy (VME), for random and SRO alloys;
-* the generalized planar fault energies (GPFE: USF, ISF, UTF1, ESF, UTF2, TF), for random alloys.
+* the per-atom cohesive energy of the perfect FCC crystal, for random and short-range ordered (SRO) alloys, and of perfect BCC and ideal HCP crystals for random alloys;
+* the vacancy formation energy (VFE), for random and SRO FCC alloys;
+* the transition-state (TS) excess energy and the vacancy migration energy (VME), for random and SRO FCC alloys;
+* the generalized planar fault energies (GPFE: USF, ISF, UTF1, ESF, UTF2, TF), for random FCC alloys.
 
-No simulations are run. Each calculation takes about a second on a laptop and uses only the coefficients of the interatomic potential, the alloy composition, and the coordination structure factors of the perfect and defective lattice. The vacancy concentration, vacancy diffusivity, and effective barriers of Baski et al. (Eqs. 15 to 20) are not computed by the code and follow directly from the returned means and standard deviations.
+The workflow and example script are FCC only; BCC and HCP cohesive energies are obtained by calling `rdf_coord` and `Potential.potential_stats` directly (see [Repository layout](#repository-layout)).
+
+No simulations are run. Each calculation takes seconds on a modest desktop computer and uses only the coefficients of the interatomic potential, the alloy composition, and the coordination structure factors of the perfect and defective lattice. The vacancy concentration, vacancy diffusivity, and effective barriers of Baski et al. are not computed by the code and follow directly from the returned means and standard deviations.
 
 <p align="center">
   <img src="Images/Flowchart.png" alt="Program workflow" width="750">
@@ -142,7 +144,7 @@ Two further cohesive-energy checks from the 2022 paper: Top - Ni40Co60 (`NiCo-la
 
 An SRO calculation reads a NumPy array of shape `(n_shells, n_elements, n_elements)` from `ALPHA_FILE`. Entry `[k, X, Y]` is the Warren-Cowley parameter α for finding species Y in neighbour shell k+1 around a central atom of species X, defined through the conditional probability p(Y|X) = c_Y (1 − α_XY). Element order follows the potential file; shell order follows the FCC shells inside `CUTOFF_RADIUS`, so `n_shells` must equal the number of shells the cutoff admits (5 for the shipped FeNiCr and FeNiCrCoCu files; 6 would be needed for NiCo at 6.5 Å).
 
-On loading, the code enforces the sum rule Σ_Y c_Y α_XY = 0 in every shell (tolerance 10⁻⁶) and requires p(Y|X) ≥ 0. A file that violates either condition raises an error naming the shell and pair. Because of the sum rule, the homoatomic entries are fixed by the heteroatomic ones; for identical heteroatomic values α this gives α_XX = −α (1 − c_X) / c_X, and a negative α is only possible if c_X ≥ −α / (1 − α) for every species.
+At run time, before any statistics are computed, the code checks the sum rule Σ_Y c_Y α_XY = 0 in every shell (tolerance 10⁻⁶) and requires p(Y|X) ≥ 0. A violation of either condition raises an error; a negative conditional probability is reported with its shell and species pair. Any set of heteroatomic values may be supplied, and the sum rule then fixes the homoatomic entries. If all heteroatomic values in a shell are set equal to α, as in the SRO configurations of Baski et al., this gives α_XX = −α (1 − c_X) / c_X, and a negative α is only possible if c_X ≥ −α / (1 − α) for every species present.
 
 Shell-resolved values are applied to the vacancy and saddle-point environments by distance. Each coordination peak takes the α of the nearest ideal FCC shell if it lies within 0.06a of that shell, and α = 0 otherwise.
 
@@ -152,23 +154,23 @@ Shipped files, in `data/sro/304SS/` (Fe73Ni8Cr19) and `data/sro/Quinary/` (Fe20N
 
 ## Defect environment files
 
-`data/coordination/cn_vac.pkl` and `cn_TS.pkl` hold, for every atom within the cutoff of a monovacancy (78 atoms) and of a migrating atom at the saddle point (456 atoms), the list of neighbour distances and multiplicities. They were extracted from relaxed pure-Fe molecular-statics and climbing-image nudged-elastic-band structures under the Bonny et al. FeNiCr potential, are stored normalized by that structure's lattice parameter (3.4987 Å), and are rescaled to `LATTICE_PARAMETER` at run time. The same environments are used for every alloy, as described in Section 3.2 of Baski et al.
+`data/coordination/cn_vac.pkl` and `cn_TS.pkl` hold, for every atom within the cutoff of a monovacancy (78 atoms) and of a migrating atom at the saddle point (456 atoms), the list of neighbour distances and multiplicities. They were extracted from relaxed pure-Fe molecular-statics and climbing-image nudged-elastic-band structures under the Bonny et al. FeNiCr potential, are stored normalized by that structure's lattice parameter (3.4987 Å), and are rescaled to `LATTICE_PARAMETER` at run time. The same environments are used for every alloy, as described in Baski et al.
 
 Each defect site carries its neighbour list only out to r/a ≈ 1.60 (5 FCC shells). If `CUTOFF_RADIUS` admits more shells, e.g. as for NiCo, the FCC reference for VFE/VME is truncated to the same 5 shells and a warning is issued. This prevents the 6th-shell neighbours of the FCC reference, which the defect sites lack, from appearing as an excess energy at every defect site. The cohesive-energy and GPFE results use all shells. For Ni40Co60 the neglected 6th shell changes VFE by about 0.003 eV and VME by about 0.03 eV. To include additional shells, re-export the pure-Fe monovacancy and saddle-point neighbour lists with a larger neighbour radius.
 
 For the same reason, saddle-point neighbours displaced by relaxation slightly beyond r/a ≈ 1.60 are not included. This has no effect for the FeNiCr potential, whose cutoff ends there, but omits a small contribution for the FeNiCrCoCu potential (cutoff r/a ≈ 1.64), estimated at below 0.005 eV in VME for NiCrCoCu and FeNiCrCoCu and up to a few hundredths of an eV for NiCrCo. The re-export described above removes it.
 
-Sites in the defect region are grouped into neighbour shells, and sites in the same shell are treated as perfectly correlated when the spreads are aggregated (Eqs. 13 and 14 of Baski et al.). The code assigns two sites to the same shell only when their exported neighbour lists are identical to floating-point precision. This gives 8 shells for the 78 vacancy sites and 314 for the 456 saddle-point sites. An ideal symmetry analysis gives about 5 and 73, because small numerical differences in the relaxed distances separate sites that are equivalent by symmetry. The precision used to decide that two sites share a shell is therefore a matter of judgement. Grouping with a looser tolerance leaves all mean energies and σ_VFE essentially unchanged (within 0.003 eV), but raises σ_VME by about 0.01 eV in the Cantor-family alloys and about 0.02 eV in Fe73Ni8Cr19. The values reported here and in the paper use the exact-match grouping.
+Sites in the defect region are grouped into neighbour shells, and sites in the same shell are treated as perfectly correlated when the spreads are aggregated. The code assigns two sites to the same shell only when their exported neighbour lists are identical to floating-point precision. This gives 8 shells for the 78 vacancy sites and 314 for the 456 saddle-point sites. An ideal symmetry analysis gives about 5 and 73, because small numerical differences in the relaxed distances separate sites that are equivalent by symmetry. The precision used to decide that two sites share a shell is therefore a matter of judgement. Grouping with a looser tolerance leaves all mean energies and σ_VFE essentially unchanged (within 0.003 eV), but raises σ_VME by about 0.01 eV in the Cantor-family alloys and about 0.02 eV in Fe73Ni8Cr19. The values reported here and in the paper use the exact-match grouping.
 
 The perfect-FCC reference is not read from a file. It is generated from the ideal shell ratios (√½, 1, √(3/2), √2, √(5/2), …) and `LATTICE_PARAMETER`, so the reference and the cohesive-energy calculation always use the same structure factors. 
 
-`data/coordination/cn_USF.pkl`, `cn_ISF.pkl`, `cn_UTF1.pkl`, `cn_ESF.pkl`, `cn_UTF2.pkl`, and `cn_TF.pkl` hold the per-layer structure factors of the six planar faults used by the GPFE calculation (see the 2022 paper, Fig. 4 and Table 1).
+`data/coordination/cn_USF.pkl`, `cn_ISF.pkl`, `cn_UTF1.pkl`, `cn_ESF.pkl`, `cn_UTF2.pkl`, and `cn_TF.pkl` hold the per-layer structure factors of the six planar faults used by the GPFE calculation (see the 2022 paper).
 
 ---
 
 ## Generalized planar fault energies
 
-In Random mode the code evaluates the six critical energies of the GPFE landscape: unstable stacking fault (USF), intrinsic stacking fault (ISF), first unstable twinning fault (UTF1), extrinsic stacking fault (ESF), second unstable twinning fault (UTF2), and twin fault (TF). Each is the excess energy per atom of the non-FCC {111} layers around the fault, summed over those layers, so the first table is in eV/atom. The second table converts to a planar fault energy in mJ/m² using the {111} areal density ρ₁₁₁ = 4 / (√3 a²) and 1 eV/Å² = 16021.77 mJ/m². Means and standard deviations follow Eqs. 11 to 16 of the 2022 paper.
+In Random mode the code evaluates the six critical energies of the GPFE landscape: unstable stacking fault (USF), intrinsic stacking fault (ISF), first unstable twinning fault (UTF1), extrinsic stacking fault (ESF), second unstable twinning fault (UTF2), and twin fault (TF). Each is the excess energy per atom of the non-FCC {111} layers around the fault, summed over those layers, so the first table is in eV/atom. The second table converts to a planar fault energy in mJ/m² using the {111} areal density ρ₁₁₁ = 4 / (√3 a²) and 1 eV/Å² = 16021.77 mJ/m². Means and standard deviations follow the 2022 paper.
 
 Two reference calculations from the 2022 paper, in eV/atom:
 
