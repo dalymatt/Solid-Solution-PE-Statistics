@@ -93,7 +93,9 @@ POTENTIAL_FILE = ROOT / "potentials" / "FeNiCr.eam.alloy"
 # Alternative example for an equimolar Fe-Ni-Cr-Co-Cu alloy:
 #POTENTIAL_FILE = ROOT / "potentials" / "FeNiCrCoCu-with-ZBL.eam.alloy" 
 
-# Alternative example for an equimolar Ni-Co alloy:
+# Alternative example for a Ni-Co alloy (Ni0.4Co0.6 below). Its 6.5 A cutoff
+# admits 6 FCC shells; VFE/VME use a 5-shell reference and print a warning
+# (see README, "Defect environment files").
 #POTENTIAL_FILE = ROOT / "potentials" / "NiCo-lammps-2014.alloy" 
 
 
@@ -217,7 +219,7 @@ MODE = "SRO"
 
 
 ALPHA_FILE = (ROOT / "data" / "sro" / "304SS" / "alpha_Fe73Ni8Cr19_alpha_p0p05.npy")
-#ALPHA_FILE = (ROOT / "data" / "sro" / "Quinary"  / "alpha_Fe20Ni20Cr20Co20Cu20_alpha_P0p15.npy")
+#ALPHA_FILE = (ROOT / "data" / "sro" / "Quinary"  / "alpha_Fe20Ni20Cr20Co20Cu20_alpha_p0p15.npy")
 
 
 # =============================================================================
@@ -313,18 +315,20 @@ gpfe_table = results["gpfe_table"]
 # ADDITIONAL SCALAR OUTPUTS
 # =============================================================================
 #
-# The results dictionary may also contain scalar quantities such as:
+# The scalar defect quantities are stored in results["defect"]:
 #
-#     results["E_VFE"]    : average vacancy formation energy
-#     results["Sig_VFE"]  : VFE standard deviation
-#     results["E_TS"]     : average transition-state excess energy
-#     results["Sig_TS"]   : transition-state standard deviation
-#     results["E_VME"]    : average vacancy migration energy
-#     results["Sig_VME"]  : VME standard deviation
+#     results["defect"]["E_VFE"]    : average vacancy formation energy
+#     results["defect"]["Sig_VFE"]  : VFE standard deviation
+#     results["defect"]["E_TS"]     : average transition-state excess energy
+#     results["defect"]["Sig_TS"]   : transition-state standard deviation
+#     results["defect"]["E_VME"]    : average vacancy migration energy
+#     results["defect"]["Sig_VME"]  : VME standard deviation
 #
 # These entries can be accessed directly when needed, for example:
 #
-# average_vfe = results["E_VFE"]
-# std_vfe = results["Sig_VFE"]
-# average_vme = results["E_VME"]
-# std_vme = results["Sig_VME"]
+# average_vfe = results["defect"]["E_VFE"]
+# std_vfe = results["defect"]["Sig_VFE"]
+# average_vme = results["defect"]["E_VME"]
+# std_vme = results["defect"]["Sig_VME"]
+#
+# In Random mode the GPFE table in mJ/m^2 is results["gpfe_table_mJ_m2"].

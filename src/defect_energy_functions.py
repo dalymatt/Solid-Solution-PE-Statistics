@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import copy
 import pickle
+import warnings
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple, Union
@@ -104,6 +105,50 @@ def load_coordination_environments(
 
     return normalized_environments
 
+def match_fcc_reference_to_environments(
+    cn_fcc: np.ndarray,
+    environment_sets: Sequence[Sequence[np.ndarray]],
+    tolerance: float = 1.0e-3,
+) -> np.ndarray:
+    """
+    Truncate the perfect-FCC reference to the range of the defect environments.
+
+    Each site in ``cn_vac.pkl`` and ``cn_TS.pkl`` carries its neighbour list
+    only out to the range used when the environments were exported
+    (r/a ~ 1.60, just beyond the 5th FCC shell). If the interatomic potential cutoff radius admits
+    FCC shells beyond that range, comparing truncated defect sites against a
+    full reference biases E_VFE and E_VME, because the error accumulates over
+    all sites. The VFE/VME reference therefore keeps only the shells the
+    environments contain, so the omitted shells are neglected consistently.
+    The cohesive-energy table is not affected.
+
+    ``cn_fcc`` and the environments are dimensionless (r/a).
+    """
+    environment_range = min(
+        max(float(np.max(environment[:, 0])) for environment in environments)
+        for environments in environment_sets
+    )
+    keep = cn_fcc[:, 0] <= environment_range + tolerance
+
+    if not np.any(keep):
+        raise ValueError(
+            "The defect environments do not reach the first FCC shell."
+        )
+
+    if not np.all(keep):
+        warnings.warn(
+            f"The cutoff radius includes {cn_fcc.shape[0]} FCC shells "
+            f"(r/a <= {cn_fcc[-1, 0]:.4f}), but the defect-site neighbour "
+            f"lists extend only to r/a = {environment_range:.4f}. The FCC "
+            "reference for VFE/VME is truncated to the first "
+            f"{int(keep.sum())} shells so that defect and reference "
+            "energies are evaluated consistently. The omitted shells are "
+            "neglected in VFE/VME; the cohesive-energy table uses all "
+            "shells. See README, 'Defect environment files'.",
+            stacklevel=2,
+        )
+
+    return cn_fcc[keep]
 
 def get_unique_environments(
     environments: Sequence[np.ndarray],
@@ -376,10 +421,10 @@ def calculate_ts_vme_statistics(
             site_mean - fcc_mean
         ) * frequency
 
-        # Excess-energy variance, Eq. (12b), using the manuscript
-        # near-perfect-correlation approximation cov(E_k,E_FCC) ~=
-        # sigma_k*sigma_FCC. The explicitly calculated covariance above is
-        # retained in the output table for diagnostics but is not used here.
+        # Saddle-site excess-energy variance, Eq. (B.4), using the
+        # perfect-correlation approximation cov(e_s,e_FCC) ~=
+        # sigma_s*sigma_FCC. No covariance is calculated for saddle-point
+        # sites, so the "covar" column of the TS table is zero.
         sigma_excess = (
             site_std**2
             + fcc_std**2
@@ -489,14 +534,6 @@ def run_vfe_vme_calculation(
         number_of_elements=len(composition_array),
     )
 
-    potential_data = calculate_fcc_reference(
-        potential_file=potential_file,
-        composition=composition_array,
-        lattice_parameter=lattice_parameter,
-        cn_fcc=cn_fcc,
-        alpha=alpha,
-    )
-
     vacancy_environments = (
         load_coordination_environments(
             pickle_file=vacancy_environment_file,
@@ -504,6 +541,31 @@ def run_vfe_vme_calculation(
                 environment_normalization_length
             ),
         )
+    )
+
+    transition_state_environments = (
+        load_coordination_environments(
+            pickle_file=(
+                transition_state_environment_file
+            ),
+            normalization_length=(
+                environment_normalization_length
+            ),
+        )
+    )
+
+    # Use only the FCC shells that the defect environments contain.
+    cn_fcc = match_fcc_reference_to_environments(
+        cn_fcc,
+        (vacancy_environments, transition_state_environments),
+    )
+
+    potential_data = calculate_fcc_reference(
+        potential_file=potential_file,
+        composition=composition_array,
+        lattice_parameter=lattice_parameter,
+        cn_fcc=cn_fcc,
+        alpha=alpha,
     )
 
     (
@@ -523,18 +585,7 @@ def run_vfe_vme_calculation(
         alpha=alpha,
         potential_data=potential_data,
     )
-
-    transition_state_environments = (
-        load_coordination_environments(
-            pickle_file=(
-                transition_state_environment_file
-            ),
-            normalization_length=(
-                environment_normalization_length
-            ),
-        )
-    )
-
+    
     (
         unique_ts_environments,
         ts_frequencies,

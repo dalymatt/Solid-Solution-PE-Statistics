@@ -234,8 +234,9 @@ def potential_stats(rrange,rhorange,rho,Fr,Pp,comp,cn):
 def potential_stats_fault(rrange,rhorange,rho,Fr,Pp,comp,cn,cn_fault,form_E_fcc,E_element_fcc,ii):
     """Calculate one planar-fault energy distribution.
 
-    The fault excess energy per unit area follows CMS-2022 Eq. (11). Its
-    standard deviation and covariance corrections follow Eqs. (12)-(16)
+    The fault excess energy follows CMS-2022 Eq. (11). It is returned in eV
+    per atom of a {111} layer, summed over the faulted layers; the workflow
+    converts it to mJ/m^2. Its standard deviation and covariance corrections follow Eqs. (12)-(16)
     and Appendix C. ``ii`` selects the faulted-layer environment.
     """
     import numpy as np

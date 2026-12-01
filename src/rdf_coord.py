@@ -16,6 +16,34 @@ Please cite: Jagatramka et al. (2022), Comp. Mater. Sci. 214 111763, doi: 10.101
 # Using these, the RDF and CN values are determined up to the cutoff distance.
 import numpy as np
 def rdf_coord_fcc(a0,rc):
+    """Perfect-FCC coordination shells up to the cutoff radius.
+
+    Parameters
+    ----------
+    a0 : float
+        FCC lattice parameter (angstrom).
+    rc : float
+        Radial cutoff (angstrom). Shells with r <= rc are kept.
+
+    Returns
+    -------
+    rdf : ndarray, shape (n_shells, 2)
+        Column 0 is r/r_1 (distance relative to the first shell).
+        Column 1 is (Z_1/Z_k)(r_k/r_1)^2, a normalized shell-density
+        descriptor kept from the 2022 code. It is not used by the
+        energy calculations.
+    cn_array : ndarray, shape (n_shells, 2)
+        Column 0 is the shell distance r_k = (r_k/a0)*a0 (angstrom),
+        rounded to 5 decimals. Column 1 is the structure factor Z_k
+        (number of neighbours in shell k). This is the ``cn`` input
+        to ``Potential.potential_stats``.
+
+    Notes
+    -----
+    The tabulated ratios r_k/a0 and Z_k cover 59 FCC shells
+    (r/a0 up to ~5.66), which is far beyond any EAM cutoff in use.
+    """
+    
     atomic_dist_ratios = [0.7071070615,1,1.224743736,1.414214123,\
                         1.581138952,1.732050114,1.870828588,2,\
                         2.121321185,2.236067768,2.345207859,\

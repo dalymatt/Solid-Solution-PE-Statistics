@@ -103,20 +103,32 @@ def potential_read(fname='NiCo-lammps-2014.alloy'):
     return rrange,rhorange,rho,Fr,Pp
 
 #%%
-def potential_stats(rrange, rhorange, rho, Fr, Pp, comp, cn, alpha):
+def potential_stats(rrange, rhorange, rho, Fr, Pp, comp, cn, alpha=None):
     """Return mean/std cohesive-energy statistics for one environment.
 
     ``cn[k] = (r_k, N_k)`` defines the coordination-shell structure factor.
     ``alpha[k,i,j]`` is the Warren-Cowley parameter for shell k and pair i-j.
+    Pass ``alpha=None`` (or zeros) for a random alloy; any lattice and number
+    of shells is then accepted. Non-zero alpha is limited to 8 FCC shells.
+    
+    form_E : DataFrame
+        Mean and standard deviation of rho, F, Pp (phi/2) and E.
+    covars : ndarray (1,)
+        cov(F, phi/2), vacancy manuscript Eq. (9b).
+    test : list containing one ndarray (n,)
+        Species-resolved site energy F^X(rho_bar^X) + phi_bar^X/2        
     """
     import numpy as np
     import pandas as pd
     
-    alpha = np.asarray(alpha, dtype=float)
+    comp = np.asarray(comp, dtype=float)
     cn = np.asarray(cn, dtype=float)
+    nsp = np.shape(comp)[0]
+    if alpha is None:
+        alpha = np.zeros((1, nsp, nsp))  # random alloy
+    alpha = np.asarray(alpha, dtype=float)
     
     # Validate array dimensions and Warren-Cowley conditional probabilities.
-    nsp = np.shape(comp)[0]
     if alpha.shape[1:] != (nsp, nsp):
         raise ValueError(
             f"alpha must have shape (n_shells, {nsp}, {nsp}); got {alpha.shape}")
@@ -150,6 +162,11 @@ def potential_stats(rrange, rhorange, rho, Fr, Pp, comp, cn, alpha):
     # it provides a robust local estimate of a0.  Peaks farther than the
     # supplied WC-shell range receive alpha=0 rather than inheriting an
     # unrelated shell by array position.
+    
+    # A random alloy needs no shell mapping, so keep a single zero shell.
+    # This lets zero alpha be used with any lattice (e.g. HCP/BCC lists).
+    if not np.any(alpha):
+        alpha = alpha[:1]
     
     fcc_ratios = np.array([
         1.0 / np.sqrt(2.0),
@@ -330,12 +347,12 @@ def potential_stats(rrange, rhorange, rho, Fr, Pp, comp, cn, alpha):
     # CMS-2022 Eq. (3).
     form_E[0, 3] = F_bar + np.sum(Pp_bar) * 0.5
 
-    # Covariance cov(F, V/2): vacancy manuscript Eq. (9);
+    # Covariance cov(F, V/2): vacancy manuscript Eq. (9b);
     # CMS-2022 Eq. (10).
     exp_FV = np.sum(comp * Fs * Pp_std_avg2 * 0.5) - np.sum(F_bar) * np.sum(Pp_bar) * 0.5
     covar2 = exp_FV
     # Total site-energy standard deviation from variance propagation:
-    # vacancy manuscript Eq. (9); CMS-2022 Eq. (9).
+    # vacancy manuscript Eq. (9a); CMS-2022 Eq. (9).
     form_E[1, 3] = np.sqrt(F_std**2 + (Pp_std**2 / 4) + 2 * covar2)
 
     form_E = pd.DataFrame(form_E, columns=["rho", "F", "Pp", "E"])
@@ -344,4 +361,4 @@ def potential_stats(rrange, rhorange, rho, Fr, Pp, comp, cn, alpha):
     covars = np.array([covar2])
     test = [Fs + Pp_std_avg2 * 0.5]
 
-    return form_E, test, covars
+    return form_E, covars, test
