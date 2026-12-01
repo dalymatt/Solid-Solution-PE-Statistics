@@ -7,7 +7,7 @@ Analytical calculation of the statistical distributions of energies in concentra
 * the transition-state (TS) excess energy and the vacancy migration energy (VME), for random and SRO alloys;
 * the generalized planar fault energies (GPFE: USF, ISF, UTF1, ESF, UTF2, TF), for random alloys.
 
-No simulations are run. Each calculation takes about a second on a laptop and uses only the coefficients of the interatomic potential, the alloy composition, and the coordination structure factors of the perfect and defective lattice.
+No simulations are run. Each calculation takes about a second on a laptop and uses only the coefficients of the interatomic potential, the alloy composition, and the coordination structure factors of the perfect and defective lattice. The vacancy concentration, vacancy diffusivity, and effective barriers of Baski et al. (Eqs. 15 to 20) are not computed by the code and follow directly from the returned means and standard deviations.
 
 <p align="center">
   <img src="Images/Flowchart.png" alt="Program workflow" width="750">
@@ -62,7 +62,7 @@ ALPHA_FILE        = ROOT / "data" / "sro" / "304SS" / "alpha_Fe73Ni8Cr19_alpha_p
 |---|---|
 | `POTENTIAL_FILE` | An EAM/alloy potential in LAMMPS `setfl` format, stored in `potentials/`. Three are shipped: `FeNiCr.eam.alloy` (Bonny et al.), `FeNiCrCoCu-with-ZBL.eam.alloy` (Deluigi et al.), `NiCo-lammps-2014.alloy` (Béland et al.). Others can be obtained from the [NIST Interatomic Potentials Repository](https://www.ctcms.nist.gov/potentials/). |
 | `LATTICE_PARAMETER` | FCC lattice parameter of the alloy at the composition and SRO state of interest, in Å. The values used in the papers are listed in comments in the example script. |
-| `CUTOFF_RADIUS` | Cutoff of the potential, in Å (5.6 for FeNiCr, 5.80375 for FeNiCrCoCu, 6.5 for NiCo). It sets how many FCC neighbour shells are included (5 for all shipped cases). |
+| `CUTOFF_RADIUS` | Cutoff of the potential, in Å (5.6 for FeNiCr, 5.80375 for FeNiCrCoCu, 6.5 for NiCo). It sets how many FCC neighbour shells are included (5 for FeNiCr and FeNiCrCoCu, 6 for NiCo). 
 | `COMPOSITION` | Mole fractions summing to 1, in the element order of the potential file. A five-element potential can describe a ternary by setting the unused fractions to 0. |
 | `MODE` | `"Random"` computes cohesive, VFE/VME, and GPFE statistics. `"SRO"` computes cohesive and VFE/VME statistics with Warren-Cowley parameters; GPFE is skipped. |
 | `ALPHA_FILE` | Warren-Cowley parameter array, used only when `MODE = "SRO"`. Format and shipped files are described under [Warren-Cowley parameter files](#warren-cowley-parameter-files). |
@@ -73,7 +73,7 @@ The script prints three blocks: the FCC cohesive-energy table (mean and standard
 
 ## Reference values
 
-Use these to confirm an installation. Lattice parameters are those used in the papers; cutoffs are 5.6 Å for the FeNiCr potential and 5.80375 Å for the FeNiCrCoCu potential.
+Use these to confirm an installation. Lattice parameters are those used in the papers; cutoffs are 5.6 Å for the FeNiCr potential, 5.80375 Å for the FeNiCrCoCu potential, and 6.5 Å for the NiCo potential (VFE/VME use a 5-shell reference, see [Defect environment files](#defect-environment-files)).
 
 | System | a (Å) | Mode | VFE (eV) | VME (eV) |
 |---|---|---|---|---|
@@ -82,6 +82,8 @@ Use these to confirm an installation. Lattice parameters are those used in the p
 | Ni25Cr25Co25Cu25 | 3.546 | Random | 1.321 ± 0.176 | 0.980 ± 0.219 |
 | Fe20Ni20Cr20Co20Cu20 | 3.54939 | Random | 1.426 ± 0.225 | 1.041 ± 0.257 |
 | Fe73Ni8Cr19 | 3.51036 | SRO, `alpha_p0p05` | 2.019 ± 0.032 | 0.944 ± 0.057 |
+| Ni40Co60 | 3.512 | Random | 1.505 ± 0.075 | 1.083 ± 0.081 |
+| Ni50Co50 | 3.512 | Random | 1.525 ± 0.076 | 1.116 ± 0.082 |
 
 Full output of the shipped example (Fe73Ni8Cr19, `MODE = "SRO"`):
 
@@ -142,7 +144,7 @@ An SRO calculation reads a NumPy array of shape `(n_shells, n_elements, n_elemen
 
 On loading, the code enforces the sum rule Σ_Y c_Y α_XY = 0 in every shell (tolerance 10⁻⁶) and requires p(Y|X) ≥ 0. A file that violates either condition raises an error naming the shell and pair. Because of the sum rule, the homoatomic entries are fixed by the heteroatomic ones; for identical heteroatomic values α this gives α_XX = −α (1 − c_X) / c_X, and a negative α is only possible if c_X ≥ −α / (1 − α) for every species.
 
-Shell-resolved values are applied to the vacancy and saddle-point environments by distance: each coordination peak takes the α of the nearest ideal FCC shell.
+Shell-resolved values are applied to the vacancy and saddle-point environments by distance. Each coordination peak takes the α of the nearest ideal FCC shell if it lies within 0.06a of that shell, and α = 0 otherwise.
 
 Shipped files, in `data/sro/304SS/` (Fe73Ni8Cr19) and `data/sro/Quinary/` (Fe20Ni20Cr20Co20Cu20), were measured from Monte Carlo swapped structures targeting a first-shell heteroatomic value of −0.05, −0.025, 0, +0.025, +0.05, +0.10, and +0.15 (filename suffix `m0p05` … `p0p15`; `m` negative, `p` positive). Outer-shell values are emergent rather than targeted and can be large for dilute species. The Fe73Ni8Cr19 `p0p00` file is a sampled random structure and carries small non-zero outer-shell values; the Quinary `p0p00` file is exactly zero. The Monte Carlo code that produced these files is not part of this repository.
 
@@ -151,6 +153,10 @@ Shipped files, in `data/sro/304SS/` (Fe73Ni8Cr19) and `data/sro/Quinary/` (Fe20N
 ## Defect environment files
 
 `data/coordination/cn_vac.pkl` and `cn_TS.pkl` hold, for every atom within the cutoff of a monovacancy (78 atoms) and of a migrating atom at the saddle point (456 atoms), the list of neighbour distances and multiplicities. They were extracted from relaxed pure-Fe molecular-statics and climbing-image nudged-elastic-band structures under the Bonny et al. FeNiCr potential, are stored normalized by that structure's lattice parameter (3.4987 Å), and are rescaled to `LATTICE_PARAMETER` at run time. The same environments are used for every alloy, as described in Section 3.2 of Baski et al.
+
+Each defect site carries its neighbour list only out to r/a ≈ 1.60 (5 FCC shells). If `CUTOFF_RADIUS` admits more shells, e.g. as for NiCo, the FCC reference for VFE/VME is truncated to the same 5 shells and a warning is issued. This prevents excess energies being counted from FCC reference atoms without a corresponding defective atom pair. The cohesive-energy and GPFE results use all shells. For Ni40Co60 the neglected 6th shell changes VFE by about 0.003 eV and VME by about 0.03 eV. To include additional shells, re-export the pure-Fe monovacancy and saddle-point neighbour lists with a larger neighbour radius.
+
+Sites in the defect region are grouped into neighbour shells, and sites in the same shell are treated as perfectly correlated when the spreads are aggregated (Eqs. 13 and 14 of Baski et al.). The code assigns two sites to the same shell only when their exported neighbour lists are identical to floating-point precision. This gives 8 shells for the 78 vacancy sites and 314 for the 456 saddle-point sites. An ideal symmetry analysis gives about 5 and 73, because small numerical differences in the relaxed distances separate sites that are equivalent by symmetry. The precision used to decide that two sites share a shell is therefore a matter of judgement. Grouping with a looser tolerance leaves all mean energies and σ_VFE essentially unchanged (within 0.003 eV), but raises σ_VME by about 0.01 eV in the Cantor-family alloys and about 0.02 eV in Fe73Ni8Cr19. The values reported here and in the paper use the exact-match grouping.
 
 The perfect-FCC reference is not read from a file. It is generated from the ideal shell ratios (√½, 1, √(3/2), √2, √(5/2), …) and `LATTICE_PARAMETER`, so the reference and the cohesive-energy calculation always use the same structure factors. 
 
