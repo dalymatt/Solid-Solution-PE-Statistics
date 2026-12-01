@@ -23,6 +23,20 @@ def potential_read(fname='NiCo-lammps-2014.alloy'):
     Returns distance/density grids and tabulated electron-density, embedding,
     and pair-potential functions. Pair data are expanded to a symmetric
     ``(Nr, n_elements, n_elements)`` array.
+    
+    Returns
+    -------
+    rrange : ndarray (Nr,)      distance grid, r = i*dr (angstrom)
+    rhorange : ndarray (Nrho,)  electron-density grid, rho = i*drho
+    rho : ndarray (Nr, n)       rho^Y(r) for each element Y
+    Fr : ndarray (Nrho, n)      F^X(rho) for each element X (eV)
+    Pp : ndarray (Nr, n, n)     r*phi^XY(r) (eV*angstrom), as stored in
+                                setfl; divide by r to obtain phi^XY(r)
+
+    The header line of each element (atomic number, mass, lattice
+    parameter, lattice type) is skipped; in particular the lattice
+    parameter stored in the file is not used.
+    
     """
     import numpy as np
     with open(fname) as f:
@@ -110,13 +124,18 @@ def potential_stats(rrange, rhorange, rho, Fr, Pp, comp, cn, alpha=None):
     ``alpha[k,i,j]`` is the Warren-Cowley parameter for shell k and pair i-j.
     Pass ``alpha=None`` (or zeros) for a random alloy; any lattice and number
     of shells is then accepted. Non-zero alpha is limited to 8 FCC shells.
-    
+
+    Returns
+    -------
+    Same order as ``Potential_GPFE.potential_stats`` and the 2022 code.
+
     form_E : DataFrame
         Mean and standard deviation of rho, F, Pp (phi/2) and E.
     covars : ndarray (1,)
         cov(F, phi/2), vacancy manuscript Eq. (9b).
     test : list containing one ndarray (n,)
-        Species-resolved site energy F^X(rho_bar^X) + phi_bar^X/2        
+        Species-resolved site energy F^X(rho_bar^X) + phi_bar^X/2
+        (``E_element`` in the 2022 code).
     """
     import numpy as np
     import pandas as pd

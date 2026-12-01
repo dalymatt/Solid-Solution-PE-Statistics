@@ -5,6 +5,10 @@ Computational Materials Science 214 (2022) 111763 unless explicitly stated.
 The cohesive-energy implementation follows Eqs. (1)-(10); planar-fault means
 and fluctuations follow Eqs. (11)-(16) and Appendix C.
 
+This module is the 2022 ``Potential.py`` with added comments and NumPy 2
+compatible length checks. Its ``potential_stats`` equals
+``Potential.potential_stats`` with alpha=None (random alloy).
+
 Advanced Materials and Microstructures Lab 
 University of Illinois at Chicago, 2022
 https://amml.lab.uic.edu/

@@ -153,7 +153,14 @@ def match_fcc_reference_to_environments(
 def get_unique_environments(
     environments: Sequence[np.ndarray],
 ) -> Tuple[List[np.ndarray], np.ndarray]:
-    """Return unique environments and their occurrence frequencies."""
+    """Return unique environments and their occurrence frequencies.
+
+    Sites are grouped by exact floating-point equality of their ``(r, Z)``
+    lists. Each group is one "neighbour shell" of the defect in Eqs. (10),
+    (11), (13) and (14), and its frequency plays the role of Z_zeta. This
+    gives 8 groups for ``cn_vac.pkl`` and 314 for ``cn_TS.pkl``; see the
+    README ("Defect environment files") on the choice of precision.
+    """
     counts = Counter(
         tuple(map(tuple, np.asarray(environment)))
         for environment in environments
@@ -264,7 +271,10 @@ def calculate_vfe_statistics(
         fcc_std = float(coh_fcc["E"].iloc[1])
         site_mean = float(coh_site["E"].iloc[0])
         site_std = float(coh_site["E"].iloc[1])
-
+        
+        # Diagnostic only (not used in sigma_VFE): inter-species estimate
+        # cov(e_f, e_FCC) ~ sum_X c^X e_f^X e_FCC^X - e_bar_f e_bar_FCC,
+        # for comparison with the sigma_f*sigma_FCC assumption of Eq. (12b).
         covariance = (
             np.sum(
                 composition
@@ -431,12 +441,12 @@ def calculate_ts_vme_statistics(
             - 2.0 * site_std * fcc_std
         )
 
-        # First term of Eq. (B.3a): sum_k N_k sigma_{Delta E_k}^2.
+        # First term of the saddle-point analogue of Eq. (B.3a).
         variance_sum_1 += frequency * sigma_excess
 
-        # Intra-environment covariance term in Eq. (B.3a), assuming all atoms
-        # sharing environment k fluctuate coherently (perfect intra-shell
-        # correlation, Appendix B).
+        # Intra-environment covariance term (saddle-point analogue of
+        # Eq. B.3a), assuming all atoms sharing environment k fluctuate
+        # coherently.
         variance_sum_2 += (
             2.0
             * sigma_excess

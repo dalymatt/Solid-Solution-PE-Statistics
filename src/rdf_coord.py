@@ -90,6 +90,14 @@ def rdf_coord_fcc(a0,rc):
     return rdf,cn_array
 
 def rdf_coord_hcp(a0,rc):
+    """Ideal-HCP coordination shells up to the cutoff radius.
+
+   Same outputs as ``rdf_coord_fcc``. The ratios assume ideal
+   c/a = sqrt(8/3) and are expressed relative to ``a0`` such that the first
+   neighbour lies at a0/sqrt(2), i.e. ``a0`` is the lattice parameter of
+   the FCC cell with the same nearest-neighbour distance. Retained from the
+   2022 code; not used by the defect-energy workflow.
+   """
     atomic_dist_ratios = [0.7071057487579844,1.0,1.1546997870830376,\
                         1.2247437899219304,1.3540070972320795,\
                         1.4142143364088005,1.58113839602555,1.6832505322924058,\
@@ -137,6 +145,12 @@ def rdf_coord_hcp(a0,rc):
     return rdf,cn_array
 
 def rdf_coord_bcc(a0,rc):
+    """Perfect-BCC coordination shells up to the cutoff radius.
+
+    Same outputs as ``rdf_coord_fcc``; ``a0`` is the BCC lattice parameter
+    (first shell at sqrt(3)/2*a0, Z_1 = 8). Retained from the 2022 code;
+    not used by the defect-energy workflow.
+    """
     atomic_dist_ratios = [0.8660241305890702,1.0,1.4142143364088005,\
                         1.6583136976579134,1.7320511000709722,2.0,\
                         2.1794492547906317,2.2360681334279633,2.449490418736693,\
@@ -171,6 +185,31 @@ def rdf_coord_bcc(a0,rc):
 
 
 def rdf_coord_fault(a0: object, rc: object, cn_FCC: object, name: object) -> object:
+    """Structure factors of the faulted {111} layers of a planar fault.
+
+    Parameters
+    ----------
+    a0 : float
+        FCC lattice parameter (angstrom).
+    rc : float
+        Radial cutoff (angstrom).
+    cn_FCC : ndarray
+        Perfect-FCC ``cn_array`` from ``rdf_coord_fcc(a0, rc)``, used to
+        identify layers that are still FCC-coordinated.
+    name : str
+        'USF', 'ISF', 'UTF1', 'ESF', 'UTF2' or 'TF'. ``cn_<name>.pkl`` is
+        read from the working directory first, then ``data/coordination``.
+
+    Returns
+    -------
+    rdf_f : list
+        Always empty; kept so the signature matches the 2022 code.
+    cn_f : list of ndarray
+        One ``(r, Z)`` array per faulted layer (layers whose coordination
+        differs from ``cn_FCC``). Its length is the number of faulted
+        layers (CMS-2022 Table 1). The two outermost layers at each end of
+        the cell are skipped because they carry free-surface effects.
+    """
     # Loading the pkl files with stored coordintation details
     import pickle
     from pathlib import Path

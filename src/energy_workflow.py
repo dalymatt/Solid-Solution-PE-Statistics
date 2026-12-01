@@ -18,6 +18,7 @@ defined in this module. Perfect-FCC structure factors are generated from
 the lattice parameter and cutoff radius.
 """
 
+import warnings
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence, Tuple, Union
 
@@ -45,6 +46,10 @@ FAULT_TYPES = (
     "TF",
 )
 
+# Lattice parameter (angstrom) of the pure-Fe FCC cell under the Bonny et al.
+# potential from which cn_vac.pkl and cn_TS.pkl were exported (it matches the
+# Fe header of potentials/FeNiCr.eam.alloy). Used to convert the stored
+# distances to r/a. Change it only if the environments are re-exported.
 ENVIRONMENT_NORMALIZATION_LENGTH = 3.49869654884664
 
 
@@ -113,6 +118,30 @@ def _validate_inputs(
         return composition_array, True, alpha_path
 
     raise ValueError('MODE must be either "Random" or "SRO".')
+
+def _check_cutoff_radius(
+    potential_file: PathLike,
+    cutoff_radius: float,
+) -> None:
+    """Warn if CUTOFF_RADIUS is shorter than the cutoff in the setfl header.
+
+    The defect environments are not truncated by ``cutoff_radius``, so a
+    value below the potential cutoff drops shells from the FCC reference
+    that the defect sites still contain, and VFE/VME become strongly
+    biased. Cohesive and GPFE results are also truncated.
+    """
+    with open(potential_file) as file_handle:
+        header = [next(file_handle) for _ in range(5)]
+    potential_cutoff = float(header[4].split()[-1])
+
+    if cutoff_radius < potential_cutoff - 1.0e-6:
+        warnings.warn(
+            f"CUTOFF_RADIUS = {cutoff_radius} A is shorter than the cutoff "
+            f"of the potential file ({potential_cutoff} A). All results are "
+            "truncated, and VFE/VME are biased because the defect "
+            "environments are not. Use the potential cutoff.",
+            stacklevel=3,
+        )
 
 # =========================================================
 # FCC COORDINATION AND SRO PARAMETERS
@@ -502,6 +531,12 @@ def run_energy_calculations(
     dict
         Contains the complete cohesive, defect, and GPFE results, along
         with convenient table aliases.
+        
+        Scalar defect results are in ``output["defect"]``, e.g.
+        ``["E_VFE"]``, ``["Sig_VFE"]``, ``["E_TS"]``, ``["Sig_TS"]``,
+        ``["E_VME"]``, ``["Sig_VME"]``. Table aliases: ``cohesive_table``,
+        ``vfe_table``, ``ts_table``, ``gpfe_table`` and ``gpfe_table_mJ_m2``
+        (GPFE keys in Random mode only).
     """
 
     root_path = Path(root).resolve()
@@ -516,7 +551,9 @@ def run_energy_calculations(
         mode=mode,
         alpha_file=alpha_file,
     )
-
+        
+    _check_cutoff_radius(potential_file, cutoff_radius)
+    
     _, fcc_coordination = _generate_fcc_coordination(
         lattice_parameter=lattice_parameter,
         cutoff_radius=cutoff_radius,
