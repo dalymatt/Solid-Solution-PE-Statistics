@@ -1,5 +1,5 @@
 # Solid-Solution Energy Statistics
-
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25206893.svg)](https://doi.org/10.5281/zenodo.25206893)
 Analytical calculation of the statistical distributions of energies in concentrated solid solutions (CSSs) described by embedded-atom-method (EAM) potentials. Given an EAM potential, a composition, a lattice parameter, and (optionally) Warren-Cowley short-range-order parameters, the code returns the mean and standard deviation of:
 
 * the per-atom cohesive energy of the perfect FCC crystal, for random and short-range ordered (SRO) alloys, and of perfect BCC and ideal HCP crystals for random alloys;
