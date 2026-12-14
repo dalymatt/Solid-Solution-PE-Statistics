@@ -1,0 +1,24 @@
+Data license
+
+Unless otherwise noted, the files in the data/ directory of this repository
+(data/coordination/ and data/sro/) are licensed under the Creative Commons
+Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0).
+
+You may share and adapt these files for non-commercial purposes, provided that
+you give appropriate credit and indicate if changes were made. Please cite:
+
+  A. Baski, R. Jagatramka, and M. Daly, "A mechanistic model for vacancy
+  energetics in concentrated solid solutions with short-range order"
+  (in preparation, 2026), and the archived software release
+  https://doi.org/10.5281/zenodo.VERSION
+
+and R. Jagatramka, C. Wang, and M. Daly, Computational Materials Science 214
+(2022) 111763, https://doi.org/10.1016/j.commatsci.2022.111763.
+
+Full license text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+The source code in this repository is licensed separately under the GNU
+General Public License v3.0 (see LICENSE). The interatomic potential files in
+potentials/ are not covered by this license or by the GPL; they are
+redistributed under the terms of their original authors (Bonny et al.,
+Deluigi et al., Béland et al.) and should be cited as indicated in README.md.
