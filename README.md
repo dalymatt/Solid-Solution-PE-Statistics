@@ -198,7 +198,6 @@ src/README_EQUATION_MAP.md   which equations each module implements
 potentials/                  three EAM setfl files
 data/coordination/           defect and planar-fault environment files
 data/sro/                    Warren-Cowley parameter files for the two sweep systems
-papers/                      the 2022 paper
 ```
 
 `rdf_coord.py` also provides BCC and HCP shell tables (`rdf_coord_bcc`, `rdf_coord_hcp`) for use outside the workflow; the workflow itself is FCC only.
