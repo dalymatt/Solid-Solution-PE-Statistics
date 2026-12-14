@@ -27,7 +27,7 @@ The analytical framework is described in two papers. Please cite both when using
 > A. Baski, R. Jagatramka, and M. Daly, "A mechanistic model for vacancy energetics in concentrated solid solutions with short-range order," in preparation (2026).
 > (short-range order, vacancy formation energy, and vacancy migration energy)
 
-A machine-readable [`CITATION.cff`](CITATION.cff) is included; the second entry will be updated on publication. The code is distributed under the [GPL-3.0 license](LICENSE).
+The code is distributed under the [GPL-3.0 license](LICENSE). The data files in `data/` are licensed under [CC BY-NC 4.0](LICENSE-DATA). The interatomic potentials in `potentials/` remain under the terms of their original authors and should be cited accordingly.
 
 ---
 
