@@ -41,6 +41,8 @@ authors:
 repository-code: https://github.com/dalymatt/Solid-Solution-PE-Statistics
 url: https://amml.lab.uic.edu/
 license: GPL-3.0-only
+# Data in data/: CC-BY-NC-4.0 (see LICENSE-DATA).
+# Interatomic potentials in potentials/ remain under the terms of their original authors.
 version: 2.0.0
 date-released: "2026-12-14"
 keywords:
