@@ -44,6 +44,7 @@ license: GPL-3.0-only
 # Data in data/: CC-BY-NC-4.0 (see LICENSE-DATA).
 # Interatomic potentials in potentials/ remain under the terms of their original authors.
 version: 2.0.0
+doi: 10.5281/zenodo.25206893
 date-released: "2026-12-14"
 keywords:
   - concentrated solid solutions
