@@ -18,9 +18,11 @@ authors:
   - family-names: Baski
     given-names: Akash
     affiliation: University of Illinois Chicago
+    orcid: "https://orcid.org/0000-0002-2082-1303"
   - family-names: Jagatramka
     given-names: Ritesh
     affiliation: University of Illinois Chicago
+    orcid: "https://orcid.org/0000-0002-4412-8407"
   - family-names: Wang
     given-names: Chu
     affiliation: University of Illinois Chicago
@@ -30,15 +32,17 @@ authors:
   - family-names: Shirsalimian
     given-names: Amir
     affiliation: University of Illinois Chicago
+    orcid: "https://orcid.org/0009-0004-2711-1162"
   - family-names: Daly
     given-names: Matthew
     affiliation: University of Illinois Chicago
     email: mattdaly@uic.edu
+    orcid: "https://orcid.org/0000-0001-9348-5091"
 repository-code: https://github.com/dalymatt/Solid-Solution-PE-Statistics
 url: https://amml.lab.uic.edu/
 license: GPL-3.0-only
 version: 2.0.0
-date-released: "2026-11-30"
+date-released: "2026-12-14"
 keywords:
   - concentrated solid solutions
   - high-entropy alloys
